@@ -5,7 +5,7 @@ Agent skills for the [CurrencyFreaks](https://currencyfreaks.com) exchange rate 
 The [CurrencyFreaks MCP server](https://currencyfreaks.com/mcp-server) gives an agent tools to call. These skills give it the knowledge around those calls: which endpoint and plan a task needs, how to spend fewer requests, how to read rates without losing precision, what each error means, and what the data licence allows. They work with or without MCP.
 
 ```bash
-npx skills add CurrencyFreaks/currencyfreaks-agent-skills
+npx skills add CurrencyFreaks/cf-agent-skills
 ```
 
 ## Skills
@@ -33,16 +33,16 @@ Includes `scripts/open_rates.py` (fetch, filter and convert with decimal math).
 
 ```bash
 # list the skills in this repo
-npx skills add CurrencyFreaks/currencyfreaks-agent-skills --list
+npx skills add CurrencyFreaks/cf-agent-skills --list
 
 # one skill, current project
-npx skills add CurrencyFreaks/currencyfreaks-agent-skills --skill currencyfreaks-api
+npx skills add CurrencyFreaks/cf-agent-skills --skill currencyfreaks-api
 
 # one agent only
-npx skills add CurrencyFreaks/currencyfreaks-agent-skills --skill currencyfreaks-api --agent claude-code
+npx skills add CurrencyFreaks/cf-agent-skills --skill currencyfreaks-api --agent claude-code
 
 # all projects
-npx skills add CurrencyFreaks/currencyfreaks-agent-skills -g
+npx skills add CurrencyFreaks/cf-agent-skills -g
 ```
 
 ```bash
