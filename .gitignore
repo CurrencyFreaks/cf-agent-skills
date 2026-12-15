@@ -11,14 +11,20 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+*.swo
+*~
 
-# Node (npx skills-ref)
+# Node (local npx / skills-ref)
 node_modules/
+npm-debug.log*
 
-# Python
+# Python (scripts/)
 __pycache__/
 *.py[cod]
 .venv/
+venv/
 
-# Eval runs
-evals/runs/
+# Logs and temp
+*.log
+tmp/
+temp/

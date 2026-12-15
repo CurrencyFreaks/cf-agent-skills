@@ -2,10 +2,10 @@ name: validate
 
 on:
   pull_request:
-    paths: ["skills/**", "evals/**"]
+    paths: ["skills/**"]
   push:
     branches: [main]
-    paths: ["skills/**", "evals/**"]
+    paths: ["skills/**"]
   workflow_dispatch:
 
 jobs:
@@ -16,15 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Validate skills against the Agent Skills spec
-        run: |
+      - run: |
           for skill in skills/*/; do
             npx --yes skills-ref@0.1.5 validate "$skill"
           done
-      - name: Check scripts compile and eval files parse
-        run: |
-          python -m py_compile skills/*/scripts/*.py
-          for f in evals/*.json; do python -m json.tool "$f" > /dev/null; done

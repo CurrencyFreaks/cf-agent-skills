@@ -18,6 +18,9 @@ So on non-Enterprise plans:
   an expiry, an HTTP cache.
 - Writing rates into Postgres, MySQL, a CSV export job, a data warehouse, or a
   JSON file committed to the repo is not allowed.
+- The same applies to the agent's own work: rates fetched with the MCP tools can
+  be used in the conversation, but saving them to a CSV, spreadsheet or other
+  file for later is persistent storage.
 
 ## Showing
 

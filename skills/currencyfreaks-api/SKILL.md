@@ -1,135 +1,158 @@
 ---
 name: currencyfreaks-api
 description: >
-  Calls and integrates the CurrencyFreaks exchange rate API (api.currencyfreaks.com,
-  v2.0): latest, historical, time series, fluctuation, OHLC and average rates,
-  currency conversion and IP to currency, for 1000+ fiat currencies,
-  cryptocurrencies and metals (XAU, XAG, XPT, XPD). Use when the user mentions
-  CurrencyFreaks, has a CurrencyFreaks API key or MCP server, the project already
-  calls api.currencyfreaks.com, or the user asks to build exchange rates or
-  currency conversion on CurrencyFreaks. Covers endpoint and plan choice, request
-  quota, errors, decimal precision and the data licence rules on storing and
-  showing rates.
+  Use this skill whenever a task involves CurrencyFreaks or its MCP server, or
+  needs live or historical exchange rates an agent cannot produce from memory:
+  latest and past rates, currency conversion, daily time series, how a currency
+  moved between two dates, or the local currency of an IP address, for 1000+
+  fiat currencies, cryptocurrencies and metals. It complements the CurrencyFreaks
+  MCP server: the tools make the calls, and this skill covers what the tools
+  cannot, including setup, which plan a tool needs, request quota, reading
+  rates correctly, the data licence, and recovering from failures. For free
+  daily rates with no API key, use the currencyfreaks-open-rates skill instead.
+  Load it before the first CurrencyFreaks tool call, even when the tools are
+  already connected.
 license: MIT
 compatibility: >
-  Works with or without the CurrencyFreaks MCP server. Direct HTTP calls need a
-  CurrencyFreaks API key in CURRENCYFREAKS_API_KEY.
+  Works best with the CurrencyFreaks MCP server connected. Needs a
+  CurrencyFreaks API key.
 metadata:
-  version: "1.0.1"
-  homepage: "https://currencyfreaks.com"
-  openapi: "https://currencyfreaks.com/openapi.json"
+  version: "2.0.0"
+  homepage: "https://currencyfreaks.com/mcp-server"
 ---
 
 # CurrencyFreaks API
 
-One API key, one request quota per plan, and REST endpoints under
-`https://api.currencyfreaks.com/v2.0/`. Every request counts as one call against
-the quota, whatever the number of currencies or days it returns.
+CurrencyFreaks is an exchange rate API: one account, one API key, and one
+request quota per plan.
 
-For the free daily rates with no key, use the `currencyfreaks-open-rates` skill
-instead.
+The CurrencyFreaks MCP server is how an agent works with it. Its tools describe
+their own inputs and outputs, so this skill does not repeat them. It covers what
+sits above any single tool call: getting set up, knowing which plan a tool
+needs, spending the quota well, reading rates correctly, and handling failure.
 
-## Step 1: pick how to call it
+## Before anything else: is MCP connected?
 
-- **MCP tools available** (a CurrencyFreaks server is connected): use them for
-  one-off questions in the conversation. Tool names differ between server
-  versions (`get_latest_rates` on the npm package, `lookup_latest_rates` on some
-  hosted builds), so match by purpose. The MCP server has no OHLC or average
-  rates tool: use HTTP for those.
-- **Shell available, no MCP**: call the endpoint over HTTPS with the key read
-  from the environment, and never print the full URL, because it holds the key.
-  Example:
-  `curl -s "https://api.currencyfreaks.com/v2.0/rates/latest?apikey=$CURRENCYFREAKS_API_KEY&symbols=EUR,GBP,PKR"`
-  Follow the retry rules in step 5.
-- **Writing code for the user's app**: read
-  [references/integration.md](references/integration.md) first. It has the server
-  side client, caching and precision rules.
+If CurrencyFreaks tools are available (`get_latest_rates`, `convert_currency`
+and the rest), go straight to the work.
 
-If the user wants MCP and it is not connected, point them to
-https://currencyfreaks.com/mcp-server. Hosted: `https://mcp.currencyfreaks.com/mcp`
-(sign in with the key on the connect page). Local:
-`npx -y @currencyfreaks/mcp` with `CURRENCYFREAKS_API_KEY` in the client's `env`
-block, Node.js 18+.
+If they are not, help the user connect the server before starting. Setup for
+every supported client is at https://currencyfreaks.com/mcp-server. Point the
+user there rather than reciting configuration, because client config formats
+change. The two ways to connect:
 
-## Step 2: pick the endpoint
+- **Hosted (recommended):** add `https://mcp.currencyfreaks.com/mcp` as a remote
+  MCP server. The client opens a CurrencyFreaks connect page where the user
+  pastes their key once; the client keeps an access token, not the key. Nothing
+  to install.
+- **Local:** the client runs `npx -y @currencyfreaks/mcp` with
+  `CURRENCYFREAKS_API_KEY` in the `env` block of its config. Needs Node.js 18 or
+  newer.
 
-| Need | Endpoint | Lowest plan |
+If the user has no API key and only needs daily rates, the free Open Rates MCP
+server needs none: see the `currencyfreaks-open-rates` skill.
+
+## Which tool needs which plan
+
+A tool above the user's plan returns `402`. Check this table before telling a
+user something is or is not possible, and before planning a multi-step job.
+
+| Tool | What it does | Lowest plan |
 | --- | --- | --- |
-| Current rates | `rates/latest` | any key (non-USD `base` needs Starter) |
-| Convert at current rate | `convert/latest` | Starter |
-| Rates on one past day | `rates/historical?date=` | Starter |
-| Convert at a past day's rate | `convert/historical?date=` | Starter |
-| Open, high, low, close of a finished day | `ohlc?date=` | Starter |
-| Average, min, max per month, quarter, year | `average?startDate=&period=` | Growth |
-| Local currency of a visitor's IP | `iptocurrency?from=` | Growth |
-| Every day in a range (max 365 days) | `timeseries?startDate=&endDate=` | Professional |
-| Change between two dates | `fluctuation?startDate=&endDate=` | Professional |
-| Code lookup, coverage dates | `currency-symbols`, `supported-currencies`, `historical-data-limits` | no key |
+| `list_currencies` | Find a code; with `detailed`, its status and data range | no key |
+| `get_latest_rates` | Current rates for one or more currencies | any plan |
+| `convert_currency` | Convert an amount now, or at a past date's rate | Starter |
+| `get_historical_rates` | Rates on one past day | Starter |
+| `ip_to_currency` | Local currency of an IP, with an amount converted into it | Growth |
+| `get_time_series` | Every day between two dates, in one call | Professional |
+| `get_fluctuation` | Start rate, end rate and change between two dates | Professional |
 
-Parameters, response shapes and per-endpoint gotchas:
-[references/endpoints.md](references/endpoints.md).
+Plans and quotas: Starter 15,000 requests a month with hourly refresh, Growth
+150,000 every 10 minutes, Professional 550,000 every 60 seconds. Current prices
+and limits are at https://currencyfreaks.com/pricing.md; check there before
+quoting a price.
 
-**Spend fewer calls.** One `rates/latest` call with `symbols=` returns every pair
-the user needs; cross rates come from dividing two rates (see endpoints.md). For
-more than a few days, one `timeseries` call replaces one call per day. Never loop
-`rates/historical` over a range on a plan that has `timeseries`.
+### When a tool is missing
 
-## Step 3: check the plan before building
+The MCP server has no tool for OHLC or average rates. Those exist only on the
+REST API (OHLC from Starter, average rates from Growth): point the user to
+https://currencyfreaks.com/documentation rather than saying CurrencyFreaks
+cannot do it. Never tell a user a capability is unavailable because a tool is
+absent; check the table above first.
 
-If the user has not said their plan, ask before writing code that depends on
-Growth or Professional features, or design so the feature is optional. A call
-above the plan returns `402` with a message naming the plan that unlocks it.
-Plans, quotas, refresh speed and what happens at the quota:
-[references/plans-and-quota.md](references/plans-and-quota.md).
+## The API key
 
-Never tell the user a feature is missing because one MCP tool is absent: check
-the table above first.
+Keys come from the dashboard at https://billing.currencyfreaks.com/. Where the
+key lives depends on how the server is connected:
 
-## Step 4: read results correctly
+- **Hosted:** on the connect page only. To change it, the user removes the
+  server in their client and connects again.
+- **Local:** in the `env` block of the MCP client config, where the assistant
+  never sees it.
+- **Pasted into the chat:** use it for that session only, never echo it back,
+  never write it to a file to make it persist, and mention once that it is now
+  in the conversation history and can be reset in the dashboard.
 
-- **Rates and amounts are decimal strings** (`"281.6212943333344"`). Parse with
-  a decimal type, never with float math, when the number feeds money.
-- **Rates mean units of each currency per 1 unit of `base`.** `rates.PKR =
-  "281.62"` with base USD means 1 USD = 281.62 PKR.
-- **Dates are UTC.** `rates/latest` returns `date` as `2026-08-25 13:26:00+00`,
-  which is not ISO 8601: convert it before parsing in strict libraries. Report
-  this timestamp with every rate you give the user.
-- **`206` is a partial success** on `ohlc` and `average`: some requested
-  currencies have no data and are left out. Say which ones.
-- **Fluctuation sign:** derive direction from `startRate` and `endRate`, not
-  from the sign of `change`.
-- **`status: "DEPRECIATED"`** is the API's own spelling for currencies no
-  longer updated. Match it exactly.
+## Request quota
 
-## Step 5: when a call fails
+- **Every call is one request**, whatever it returns: one currency or 1000+, one
+  day or a year of days.
+- **There is no per-second or daily limit**, only the plan's quota. A user can
+  spend a month's quota in a day, so a runaway loop is expensive.
+- **`429` means the quota is used up.** It is not a pacing signal and does not
+  clear in seconds. On Starter, requests stop at 100%. On Growth and
+  Professional, overages are on by default up to 25% extra, billed at the end of
+  the period, and can be turned off in the dashboard. Calls resume at the next
+  billing period or right after an upgrade.
 
-Read `message` and act on the status. Full table:
-[references/errors.md](references/errors.md).
+## Spend fewer requests
 
-- `400` bad parameter or **missing key**. Fix the request; do not retry as is.
-- `401` invalid or inactive key. Never retry. Ask the user to check the key.
-- `402` plan does not include the feature or parameter. Tell the user which
-  plan unlocks it; offer a lower-plan alternative if one exists.
-- `404` no data for that date or currency (also OHLC for today).
-- `429` **the quota is used up.** There is no per-second throttling, so waiting
-  seconds does not help. Stop and tell the user.
-- `5xx` or network error: retry at most 3 times, after 1 s, 2 s and 4 s.
+- **One call, many currencies.** Pass every currency the user needs in
+  `symbols` to a single `get_latest_rates` call instead of one call each.
+- **Cross rates are free.** All rates in a response share one base, so any pair
+  comes from one response: `rate(A to B) = rates[B] / rates[A]`.
+- **One range call, not a loop.** For more than a few days, one
+  `get_time_series` call replaces one `get_historical_rates` call per day. Never
+  loop single days over a range on a plan that has time series. On a lower plan,
+  tell the user how many requests the loop will cost before starting it.
+- **Reuse what you fetched** in the session rather than asking again for the
+  same rates.
 
-## Step 6: respect the data licence
+## Reading results correctly
 
-Before building anything that stores rates or shows them to other people, read
-[references/data-use.md](references/data-use.md). In short: on Starter, Growth
-and Professional, rates may be cached but not written to a database or file,
-and showing the rates themselves to end users (rate tables, tickers, currency
-pages) needs Enterprise. Showing values derived from rates, such as a converted
-price, is fine. If the request needs Enterprise rights, say so once and offer
-the compliant design; do not silently build either one.
+- **Rates and amounts are decimal strings** (`"281.6212943333344"`). Do any money
+  math on them as decimals, not floats.
+- **Rates are units of each currency per 1 unit of `base`.** With base USD,
+  `rates.PKR = "281.62"` means 1 USD = 281.62 PKR.
+- **Report the timestamp with every rate.** Latest rates carry `date` as
+  `2026-08-25 13:26:00+00` (UTC). How fresh it is depends on the plan.
+- **Fluctuation sign:** `change = startRate - endRate`. State the direction from
+  `startRate` and `endRate` themselves, and quote both rates and both dates.
+- **`ip_to_currency` without `ip`** looks up the IP of whatever runs the server.
+  On the hosted server that is CurrencyFreaks' own server, not the user. Always
+  pass the IP you mean.
+- **Currencies stop being updated.** A code with status `DEPRECIATED` (the API's
+  own spelling) has no new rates. Past dates also have limits: major fiat goes
+  back to 1984-11-28, newer currencies and crypto start at their listing date.
+  `list_currencies` with `detailed` gives each code's range.
+
+## When something fails
+
+Tool errors come back as a result with `code`, `message` and `guidance`. Read
+them before acting, and surface the message as written. The handling per code is
+in [references/errors.md](references/errors.md).
+
+## Storing and showing rates
+
+Before helping build anything that stores rates or shows them to other people,
+read [references/data-use.md](references/data-use.md). In short: below
+Enterprise, rates may be cached but not written to a database or file, and
+showing the rates themselves to end users needs Enterprise.
 
 ## Never
 
-- Put the API key in browser code, a mobile app bundle, a repo or a log line.
-- Echo a key the user pasted, or write it to a file to make it persist.
-- Retry `401`, `402` or `429`, or retry anything without a cap.
+- Tell a user CurrencyFreaks cannot do something because a tool is not listed.
+- Retry a `401`, `402` or `429`, or retry anything without a cap.
 - Loop single-day calls over a range when one range call exists.
-- Present a rate without its timestamp, or round money with float math.
-- Change `DEPRECIATED` to `DEPRECATED`.
+- Present a rate without its timestamp, or do money math with floats.
+- Hardcode, echo, or persist an API key.
