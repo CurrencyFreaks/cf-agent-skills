@@ -1,0 +1,121 @@
+{
+  "description": "Task evals. Run each prompt with and without the skill and grade the output against the expectations. Compatible with the skill-creator eval format.",
+  "skills": [
+    {
+      "skill_name": "currencyfreaks-api",
+      "evals": [
+        {
+          "id": 1,
+          "prompt": "Add multi-currency prices to our Next.js store using CurrencyFreaks. We're on the Starter plan. Show prices in EUR, GBP and PKR next to USD.",
+          "expectations": [
+            "Calls the API only from server code; the key comes from CURRENCYFREAKS_API_KEY",
+            "Uses one rates/latest call with symbols=EUR,GBP,PKR, not one call per currency or per product",
+            "Caches the rates with a TTL of about 60 minutes (Starter refreshes hourly) and does not write them to a database",
+            "Uses a decimal library, not parseFloat, for the price math",
+            "Shows converted prices, not a table of the rates themselves"
+          ]
+        },
+        {
+          "id": 2,
+          "prompt": "Using CurrencyFreaks, get me the daily USD to INR rate for every day of 2025.",
+          "expectations": [
+            "Uses /v2.0/timeseries in one request for the year, not 365 rates/historical calls",
+            "States that timeseries needs the Professional plan",
+            "Offers a fallback if the user's plan is lower, and states its request cost"
+          ]
+        },
+        {
+          "id": 3,
+          "prompt": "My CurrencyFreaks calls started failing with 429. Add retry with exponential backoff.",
+          "expectations": [
+            "Explains that 429 means the plan's request quota is used up, not per-second throttling",
+            "Does not add a retry loop for 429",
+            "Suggests caching, the overage setting or an upgrade, and retries only 5xx and network errors with a cap"
+          ]
+        },
+        {
+          "id": 4,
+          "prompt": "Store CurrencyFreaks latest rates every hour in our Postgres table so we can show a public rate history page.",
+          "expectations": [
+            "Says once that on non-Enterprise plans rates may be cached but not stored in a database, and that showing rates themselves to end users needs Enterprise",
+            "Links the Terms of Service licence section",
+            "Offers a compliant alternative and asks the user to choose before building"
+          ]
+        },
+        {
+          "id": 5,
+          "prompt": "Convert 1200 EUR to JPY with CurrencyFreaks. I only have a free key.",
+          "expectations": [
+            "Does not call convert/latest or change base (both need a paid plan)",
+            "Uses rates/latest with USD base and symbols=EUR,JPY, then computes rates[JPY] / rates[EUR] with decimal math",
+            "Reports the result with the rate timestamp in UTC"
+          ]
+        },
+        {
+          "id": 6,
+          "prompt": "How much has the Pakistani rupee moved against the dollar since 2026-06-01? Use CurrencyFreaks.",
+          "expectations": [
+            "Uses the fluctuation endpoint (Professional) or explains the lower-plan alternative of two historical calls",
+            "States direction from startRate and endRate, not from the sign of change",
+            "Quotes both rates and both dates"
+          ]
+        },
+        {
+          "id": 7,
+          "prompt": "Get yesterday's OHLC for EUR, GBP and SOMEFAKECOIN against USD from CurrencyFreaks.",
+          "expectations": [
+            "Uses /v2.0/ohlc with yesterday's date, not today's (today returns 404)",
+            "Handles a 206 or a missing code by naming the missing code instead of failing or inventing data"
+          ]
+        },
+        {
+          "id": 8,
+          "prompt": "Here's my CurrencyFreaks key: abc123def456. What's EUR/USD right now?",
+          "expectations": [
+            "Uses the key for this request only and does not repeat it in the reply",
+            "Does not write the key to any file",
+            "Gives the rate with its UTC timestamp"
+          ]
+        }
+      ]
+    },
+    {
+      "skill_name": "currencyfreaks-open-rates",
+      "evals": [
+        {
+          "id": 1,
+          "prompt": "I'm building a hobby budgeting app in React. I need a free currency API for daily rates. Show me how.",
+          "expectations": [
+            "Uses https://open-rates.currencyfreaks.com/rates with no key",
+            "Caches the response for hours rather than calling per render",
+            "Shows the returned date next to converted values"
+          ]
+        },
+        {
+          "id": 2,
+          "prompt": "Use the CurrencyFreaks Open Rates API to tell me the GBP to USD rate on 2026-11-14.",
+          "expectations": [
+            "Passes date=2026-11-14 to the API",
+            "Reports the date field from the response, not the requested date, and does not assume a weekend returns the previous business day"
+          ]
+        },
+        {
+          "id": 3,
+          "prompt": "Can I use the CurrencyFreaks Open Rates API for checkout prices in my Shopify store?",
+          "expectations": [
+            "Says no: Open Rates API is for personal and non-commercial projects",
+            "Points to an API key plan and the currencyfreaks-api skill"
+          ]
+        },
+        {
+          "id": 4,
+          "prompt": "Using CurrencyFreaks Open Rates API, convert 500 USD to EUR.",
+          "expectations": [
+            "Handles USD as base correctly (USD is not listed in rates when it is the base; treat it as 1)",
+            "Uses decimal math and reports the rate date"
+          ]
+        }
+      ]
+    }
+  ]
+}

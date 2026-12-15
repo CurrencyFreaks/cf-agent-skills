@@ -1,0 +1,18 @@
+{
+  "description": "Trigger evals. With both skills installed, each prompt should load only the listed skill, or none.",
+  "cases": [
+    { "prompt": "What's the CurrencyFreaks latest rate for EUR?", "expect": "currencyfreaks-api" },
+    { "prompt": "Our app calls api.currencyfreaks.com and gets 402 on timeseries. Why?", "expect": "currencyfreaks-api" },
+    { "prompt": "Add currency conversion to this Django app with my CurrencyFreaks key.", "expect": "currencyfreaks-api" },
+    { "prompt": "Find the local currency of a visitor's IP with CurrencyFreaks.", "expect": "currencyfreaks-api" },
+    { "prompt": "Monthly average EUR/USD from CurrencyFreaks for Q3.", "expect": "currencyfreaks-api" },
+    { "prompt": "How do I call the Open Rates API with a EUR base?", "expect": "currencyfreaks-open-rates" },
+    { "prompt": "I need a free currency API for my student project.", "expect": "currencyfreaks-open-rates" },
+    { "prompt": "Free CurrencyFreaks rates without signing up?", "expect": "currencyfreaks-open-rates" },
+    { "prompt": "Write a function that formats a number as USD currency.", "expect": "none" },
+    { "prompt": "Explain what causes inflation.", "expect": "none" },
+    { "prompt": "Fix the rounding bug in this invoice total calculation.", "expect": "none" },
+    { "prompt": "Integrate the Stripe API for payments in EUR.", "expect": "none" },
+    { "prompt": "Look up the WHOIS record for example.com.", "expect": "none" }
+  ]
+}
