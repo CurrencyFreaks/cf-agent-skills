@@ -57,15 +57,15 @@ server needs none: see the `currencyfreaks-open-rates` skill.
 A tool above the user's plan returns `402`. Check this table before telling a
 user something is or is not possible, and before planning a multi-step job.
 
-| Tool | What it does | Lowest plan |
-| --- | --- | --- |
-| `list_currencies` | Find a code; with `detailed`, its status and data range | no key |
-| `get_latest_rates` | Current rates for one or more currencies | any plan |
-| `convert_currency` | Convert an amount now, or at a past date's rate | Starter |
-| `get_historical_rates` | Rates on one past day | Starter |
-| `ip_to_currency` | Local currency of an IP, with an amount converted into it | Growth |
-| `get_time_series` | Every day between two dates, in one call | Professional |
-| `get_fluctuation` | Start rate, end rate and change between two dates | Professional |
+| Tool                   | What it does                                              | Lowest plan  |
+| ---------------------- | --------------------------------------------------------- | ------------ |
+| `list_currencies`      | Find a code; with `detailed`, its status and data range   | no key       |
+| `get_latest_rates`     | Current rates for one or more currencies                  | any plan     |
+| `convert_currency`     | Convert an amount now, or at a past date's rate           | Starter      |
+| `get_historical_rates` | Rates on one past day                                     | Starter      |
+| `ip_to_currency`       | Local currency of an IP, with an amount converted into it | Growth       |
+| `get_time_series`      | Every day between two dates, in one call                  | Professional |
+| `get_fluctuation`      | Start rate, end rate and change between two dates         | Professional |
 
 Plans and quotas: Starter 15,000 requests a month with hourly refresh, Growth
 150,000 every 10 minutes, Professional 550,000 every 60 seconds. Current prices
@@ -82,8 +82,12 @@ absent; check the table above first.
 
 ## The API key
 
-Keys come from the dashboard at https://billing.currencyfreaks.com/. Where the
-key lives depends on how the server is connected:
+A key comes with a paid plan: the user signs up at
+https://currencyfreaks.com/signup and picks a plan. There is no free key or
+free plan, whatever an error message says; for free daily rates, offer the
+Open Rates MCP server instead. Keys are managed in the dashboard at
+https://billing.currencyfreaks.com/. Where the key lives depends on how the
+server is connected:
 
 - **Hosted:** on the connect page only. To change it, the user removes the
   server in their client and connects again.
@@ -138,9 +142,28 @@ key lives depends on how the server is connected:
 
 ## When something fails
 
-Tool errors come back as a result with `code`, `message` and `guidance`. Read
-them before acting, and surface the message as written. The handling per code is
-in [references/errors.md](references/errors.md).
+Read [references/errors.md](references/errors.md) before reporting any
+failure. It has every error message the API sends and what to do about each.
+The rules that matter most:
+
+- **Read the result before reporting.** A tool error comes back as a result
+  with `code`, `message` and `guidance`. Decide from `message` and quote it as
+  written; `guidance` is generic and sometimes wrong for the situation.
+  Never tell the user a key is free, even when the error text says so.
+- **Find the layer.** Missing tools or a sign-in prompt is a connection
+  problem: reconnect the server. A rejected argument is the tool's input check
+  and costs no request. Anything with a `code` came from the API.
+- **Never retry `401`, `402` or `429`.** A bad or inactive key, a plan that
+  lacks the feature, and a used-up quota all fail the same way again. `429` is
+  not a short wait.
+- **Retry only `499`, `502` and other `5xx`**, at most 3 times with a growing
+  delay, then stop and report.
+- **Retry differently when the input was wrong:** fix the code with
+  `list_currencies`, or use the date range a `404` message gives.
+- **In a job with many calls, stop at the first `401`, `402` or `429`**, keep
+  what succeeded, and list what failed with its message.
+- **Never fill a failure with a rate from memory or an estimate.** Say no rate
+  was fetched.
 
 ## Storing and showing rates
 
@@ -153,6 +176,7 @@ showing the rates themselves to end users needs Enterprise.
 
 - Tell a user CurrencyFreaks cannot do something because a tool is not listed.
 - Retry a `401`, `402` or `429`, or retry anything without a cap.
+- Give a rate from memory, or an estimate, after a call failed.
 - Loop single-day calls over a range when one range call exists.
 - Present a rate without its timestamp, or do money math with floats.
 - Hardcode, echo, or persist an API key.

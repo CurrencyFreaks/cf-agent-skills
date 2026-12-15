@@ -81,15 +81,23 @@ invoices, payments or any live business product; rates fresher than daily;
 
 ## When something fails
 
-Errors come back as a tool error with the status and message, for example
-`[400] date cannot be in the future`. Show the message as written.
+Read [references/errors.md](references/errors.md) before reporting any
+failure. It has every error the server sends and what to do about each. The
+rules that matter most:
 
-- `400`: the date is in the future or not a real day, or the base is not a
-  three-letter code. Fix the input.
-- `404`: no rate for that base on that day, or a date before 1948-06-21. Try
-  another day or base.
-- `429`: the server's per-IP rate limit. Slow down; do not retry in a loop.
-- Network errors and `5xx`: retry at most 3 times with a growing delay.
+- **Read the result before reporting.** Errors come back as a tool error with
+  the status and the API's message, such as `[400] date cannot be in the
+  future`. Quote the message as written.
+- **`symbols` is a list here**, `["EUR", "GBP"]`. A string fails the tool's
+  input check before any lookup.
+- **Never retry a `400` or `404` unchanged.** Fix the date, the base or the
+  code first.
+- **`429` is the per-IP rate limit.** Slow down and reuse what you fetched; do
+  not retry in a loop.
+- **Retry only network errors and `5xx`**, at most 3 times with a growing
+  delay.
+- **A success can be incomplete.** Name every code in `_missing_symbols`, and
+  never fill a gap with a rate from memory or an estimate.
 
 ## Using the rates
 
@@ -104,4 +112,6 @@ Errors come back as a tool error with the status and message, for example
 - Present Open Rates as fit for a commercial product, payments or trading.
 - Report the requested date when the response `date` differs.
 - Do money math on the raw rates as floats.
+- Give a rate from memory, or an estimate, when a call failed or a code was
+  missing.
 - Describe these as live or real-time rates.
